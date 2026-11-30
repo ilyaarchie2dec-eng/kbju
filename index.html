@@ -7,19 +7,23 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root {
-    --bg: var(--tg-theme-bg-color, #ffffff);
-    --card: var(--tg-theme-secondary-bg-color, #f1f2f4);
-    --text: var(--tg-theme-text-color, #111111);
-    --hint: var(--tg-theme-hint-color, #777777);
-    --btn: var(--tg-theme-button-color, #2481cc);
-    --btn-text: var(--tg-theme-button-text-color, #ffffff);
+    color-scheme: dark;
+    --bg: #0b0d10;
+    --card: #171b21;
+    --text: #eef2f6;
+    --hint: #8b98a8;
+    --btn: #4a6785;
+    --btn-text: #ffffff;
   }
   * { box-sizing: border-box; }
   body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; }
   main { max-width: 440px; margin: 0 auto; }
   h1 { font-size: 22px; }
   label { display: block; margin: 12px 0 4px; color: var(--hint); font-size: 14px; }
-  input, select, button { width: 100%; padding: 12px; font-size: 16px; border-radius: 10px; border: 0; }
+  input, select, button { width: 100%; padding: 12px; font-size: 16px; border-radius: 12px; border: 0; }
+  input, select { border: 1px solid #2a323d; }
+  input:focus, select:focus { outline: 2px solid var(--btn); }
+  button:active { filter: brightness(0.85); }
   input, select { background: var(--card); color: var(--text); }
   button { margin-top: 18px; background: var(--btn); color: var(--btn-text); font-weight: 600; }
   #result { margin-top: 18px; padding: 16px; border-radius: 12px; background: var(--card); }
@@ -40,7 +44,7 @@
     </select>
 
     <label for="age">Возраст, лет</label>
-    <input id="age" type="number" inputmode="numeric" min="10" max="100" required>
+    <input id="age" type="number" inputmode="numeric" min="14" max="100" required>
 
     <label for="height">Рост, см</label>
     <input id="height" type="number" inputmode="numeric" min="120" max="230" required>
@@ -71,7 +75,9 @@
 
 <script>
 function calculate(d) {
-  if (d.age < 18) return { error: "Расчёт рассчитан только на взрослых (от 18 лет). Нормы питания лучше обсудить с врачом." };
+  if (d.age < 14) return { error: "Приложение доступно с 14 лет." };
+  // подросткам не считаем калории под цель: только ориентир по белку
+  if (d.age < 18) return { teen: true, protein: Math.round(0.9 * Math.min(d.weight, 25 * (d.height / 100) ** 2)) };
   const m2 = (d.height / 100) ** 2;
   const bmi = d.weight / m2;
   if (d.goal === "lose" && bmi < 18.5) return { error: "При твоих росте и весе худеть не стоит: вес уже ниже нормы. Лучше обратиться к врачу." };
@@ -127,7 +133,12 @@ el("form").addEventListener("submit", event => {
   });
   const box = el("result");
   box.hidden = false;
-  box.innerHTML = r.error ? r.error : `
+  box.innerHTML = r.error ? r.error : r.teen ? `
+    <div>Ориентир по белку в день</div>
+    <div class="big">около ${r.protein} г</div>
+    <p>В 14–17 лет организм растёт, поэтому диеты и нормы на похудение или массу здесь не считаются.</p>
+    <p>Ешь регулярно, добавляй в приёмы пищи белок (мясо, рыба, яйца, молочное, бобовые), овощи и крупы, высыпайся и двигайся.</p>
+    <small>Если беспокоит вес, обсуди это с родителями и врачом.</small>` : `
     <div>Твоя норма в день</div>
     <div class="big">${r.kcal} ккал</div>
     <div class="row"><span>Белки</span><b>${r.protein} г</b></div>
@@ -137,7 +148,10 @@ el("form").addEventListener("submit", event => {
   box.scrollIntoView({ behavior: "smooth" });
 });
 
-if (tg) { tg.ready(); tg.expand(); }
+if (tg) {
+  tg.ready(); tg.expand();
+  if (tg.isVersionAtLeast("6.1")) { tg.setHeaderColor("#0b0d10"); tg.setBackgroundColor("#0b0d10"); }
+}
 load();
 </script>
 </body>
